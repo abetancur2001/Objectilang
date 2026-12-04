@@ -7,6 +7,7 @@ import Syntax;
 import IO;
 import ParseTree;
 import BuildAST;
+import Message;
 
 data AType
     = objectType(str nombre, list[AType] argumentos)
@@ -586,6 +587,58 @@ public TModel TModelFromTree(Tree pt) {
     Solver solver = newSolver(pt, modeloInicial);
 
     return solver.run();
+}
+
+// Validacion general del programa
+public set[str] validarPrograma(Tree arbol, AST::Init programa) {
+    set[str] errores = {};
+
+    TModel modelo = TModelFromTree(arbol);
+
+    for (Message mensaje <- getMessages(modelo)) {
+        switch (mensaje) {
+            case error(mensajeError, _):
+                errores += {mensajeError};
+        }
+    }
+
+    for (str tipo <- tiposAtributosInexistentes(programa)) {
+        errores += {"Tipo inexistente en atributo: <tipo>"};
+    }
+
+    for (str padre <- padresInexistentes(programa)) {
+        errores += {"Objeto padre inexistente: <padre>"};
+    }
+
+    for (str tipo <- tiposDeclaradosInexistentes(programa)) {
+        errores += {"Tipo inexistente en declaracion o metodo: <tipo>"};
+    }
+
+    for (str error <- declaracionesIncompatibles(programa)) {
+        errores += {error};
+    }
+
+    for (str error <- asignacionesIncompatibles(programa)) {
+        errores += {error};
+    }
+
+    return errores;
+}
+
+
+// Validar un archivo Objectilang
+public set[str] validarArchivo(loc archivo) {
+    str codigo = readFile(archivo);
+
+    Tree arbol = parse(
+        #start[Init],
+        codigo,
+        archivo
+    );
+
+    AST::Init programa = BuildAST::buildAST(arbol);
+
+    return validarPrograma(arbol, programa);
 }
 
 // Analisis de archivos Objectilang
