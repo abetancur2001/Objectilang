@@ -1,0 +1,29 @@
+# Maven
+target/
+**/target/
+
+# Gradle
+.gradle/
+**/.gradle/
+build/
+**/build/
+.kotlin/
+**/.kotlin/
+out/
+**/out/
+
+# Archivos temporales del sistema
+.DS_Store
+Thumbs.db
+
+# Archivos compilados
+*.class
+
+# Kotlin generado para pruebas de Objectilang
+/instance/*.kt
+/instance/*.jar
+/instance/*.ast.json
+
+# IDE
+.idea/
+*.iml

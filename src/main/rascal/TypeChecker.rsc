@@ -321,6 +321,12 @@ void collect(
 }
 
 void collect(
+    current: (ConstructorArg) `(<Arguments? args>)`,
+    Collector c
+) {
+}
+
+void collect(
     current: (Thing) `<Variance variance> <ConsOp? consOp>`,
     Collector c
 ) {
