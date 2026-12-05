@@ -327,6 +327,12 @@ void collect(
 }
 
 void collect(
+    current: (MethodCall) `<Word obj> . <Word name> ( <Arguments? args> )`,
+    Collector c
+) {
+}
+
+void collect(
     current: (Thing) `<Variance variance> <ConsOp? consOp>`,
     Collector c
 ) {

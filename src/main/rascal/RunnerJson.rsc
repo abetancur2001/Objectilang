@@ -44,7 +44,7 @@ str crearRespuesta(
         "output": [],
         "error": error,
         "codigoFormateado": "",
-        "resumen": "Módulos encontrados: <intercalate(", ", modules)>",
+        "resumen": "Modulos encontrados: <intercalate(", ", modules)>",
         "astFile": astFile
     );
 

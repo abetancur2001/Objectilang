@@ -1,4 +1,3 @@
-// TODO: si renombraste el paquete, cambia "milang" por el nombre de tu lenguaje
 package milang.ui
 
 import androidx.compose.foundation.background
@@ -16,65 +15,96 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import milang.model.RunResult
-import milang.service.LangService
+import milang.service.VeriLangService
 import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.filechooser.FileNameExtensionFilter
 
 @Composable
 fun MainWindow() {
-    val service = remember { LangService() }
-    val scope   = rememberCoroutineScope()
+
+    val service = remember { VeriLangService() }
+    val scope = rememberCoroutineScope()
 
     var filePath by remember { mutableStateOf("") }
-    var result   by remember { mutableStateOf<RunResult?>(null) }
-    var running  by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<RunResult?>(null) }
+    var running by remember { mutableStateOf(false) }
 
-    // Colores del tema oscuro (puedes cambiarlos a gusto)
-    val green   = Color(0xFF2E7D32)
-    val red     = Color(0xFFC62828)
-    val yellow  = Color(0xFFF57F17)
-    val bg      = Color(0xFF1E1E1E)
+    val green = Color(0xFF2E7D32)
+    val red = Color(0xFFC62828)
+    val yellow = Color(0xFFF57F17)
+    val blue = Color(0xFF90CAF9)
+
+    val bg = Color(0xFF1E1E1E)
     val surface = Color(0xFF2D2D2D)
-    val text    = Color(0xFFEEEEEE)
+    val text = Color(0xFFEEEEEE)
 
     Column(
-        modifier = Modifier.fillMaxSize().background(bg).padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(bg)
+            .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // TODO: cambia el título por el nombre de tu lenguaje
-        Text("Mi Lenguaje — Runner", color = text, fontSize = 22.sp)
 
-        // Fila superior: campo de ruta, botón de seleccionar archivo, botón de correr
+        Text(
+            "Objectilang — Language Analyzer",
+            color = text,
+            fontSize = 24.sp
+        )
+
+        Text(
+            "Selecciona un archivo Objectilang para analizarlo.",
+            color = Color.LightGray,
+            fontSize = 14.sp
+        )
+
+        // Selección del archivo
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+
             OutlinedTextField(
                 value = filePath,
                 onValueChange = { filePath = it },
-                // TODO: actualiza la etiqueta con la extensión de tu lenguaje (ej. "archivo .ml")
-                label = { Text("Ruta del archivo fuente", color = Color.Gray) },
+                label = {
+                    Text("Ruta del archivo (.ol)", color = Color.Gray)
+                },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = text, unfocusedTextColor = text,
-                    focusedBorderColor = Color(0xFF90CAF9), unfocusedBorderColor = Color.Gray
+                    focusedTextColor = text,
+                    unfocusedTextColor = text,
+                    focusedBorderColor = blue,
+                    unfocusedBorderColor = Color.Gray
                 ),
-                textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace)
+                textStyle = LocalTextStyle.current.copy(
+                    fontFamily = FontFamily.Monospace
+                )
             )
 
             Button(
                 onClick = {
                     val chooser = JFileChooser().apply {
-                        // TODO: cambia "ml" y la descripción por la extensión de tu lenguaje
-                        fileFilter = FileNameExtensionFilter("Archivos de Mi Lenguaje (*.ml)", "ml")
+                        fileFilter = FileNameExtensionFilter(
+                            "Archivos Objectilang (*.ol)",
+                            "ol"
+                        )
                         currentDirectory = File(System.getProperty("user.home"))
                     }
-                    if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION)
+
+                    if (
+                        chooser.showOpenDialog(null) ==
+                        JFileChooser.APPROVE_OPTION
+                    ) {
                         filePath = chooser.selectedFile.absolutePath
+                        result = null
+                    }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF455A64)
+                )
             ) {
                 Text("Buscar")
             }
@@ -83,99 +113,202 @@ fun MainWindow() {
                 onClick = {
                     scope.launch {
                         running = true
-                        result  = service.run(filePath.trim())
-                        running = false
+
+                        try {
+                            result = service.run(filePath.trim())
+                        } finally {
+                            running = false
+                        }
                     }
                 },
                 enabled = filePath.isNotBlank() && !running,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0))
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF1565C0)
+                )
             ) {
-                if (running)
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = text, strokeWidth = 2.dp)
-                else
-                    Text("Correr")
+                if (running) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = text,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Ejecutar")
+                }
             }
         }
 
-        // panel de resultados, aparece solo despueus de ejecutar
+        // Resultados del análisis
         result?.let { r ->
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
                     .background(surface, RoundedCornerShape(8.dp))
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // statements de estado Parse / TypeCheck / semantica
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    StatusChip("Parse",     r.parseOk,     green, red)
-                    StatusChip("Types",     r.typeCheckOk, green, yellow)
-                    StatusChip("Semántica", r.semanticOk,  green, red)
-                    if (r.module.isNotBlank())
-                        Text("módulo: ${r.module}", color = Color(0xFF90CAF9), fontFamily = FontFamily.Monospace)
+
+                Text(
+                    "Resultados del análisis",
+                    color = text,
+                    fontSize = 18.sp
+                )
+
+                // Estados del procesamiento
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StatusChip("Parser", r.parseOk, green, red)
+                    StatusChip(
+                        "TypeChecker",
+                        if (r.parseOk) r.typeCheckOk else null,
+                        green,
+                        yellow
+                    )
+                    StatusChip("Resultado", r.success, green, red)
                 }
 
-                // resumen del AST 
+                // Lista de módulos
+                if (r.modules.isNotEmpty()) {
+                    SectionBox(
+                        "Módulos encontrados",
+                        r.modules.joinToString("\n") { "• $it" },
+                        blue
+                    )
+                }
+
+                // Resumen
                 if (r.resumen.isNotBlank()) {
-                    Text(r.resumen, color = Color(0xFF9E9E9E), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                    SectionBox(
+                        "Resumen",
+                        r.resumen,
+                        Color.LightGray
+                    )
                 }
 
-                // error general 
+                // Archivo JSON generado
+                if (r.astFile.isNotBlank()) {
+                    SectionBox(
+                        "AST exportado a JSON",
+                        r.astFile.removePrefix("|").removeSuffix("|"),
+                        blue
+                    )
+                }
+
+                // Error de parsing u otros errores generales
                 if (r.error.isNotBlank()) {
-                    SectionBox("Error", r.error, red)
+                    SectionBox(
+                        "Error",
+                        r.error,
+                        red
+                    )
                 }
 
-                // errores de tipos
+                // Errores de tipos
                 if (r.typeErrors.isNotEmpty()) {
-                    SectionBox("Errores de tipos", r.typeErrors.joinToString("\n"), yellow)
+                    SectionBox(
+                        "Errores de tipos",
+                        r.typeErrors.joinToString("\n"),
+                        yellow
+                    )
                 }
 
-                // errores semanticos
+                // Errores semánticos
                 if (r.semanticErrors.isNotEmpty()) {
-                    SectionBox("Errores semánticos", r.semanticErrors.joinToString("\n"), yellow)
+                    SectionBox(
+                        "Errores semánticos",
+                        r.semanticErrors.joinToString("\n"),
+                        yellow
+                    )
                 }
 
-                // pretty printer
-                if (r.codigoFormateado.isNotBlank()) {
-                    SectionBox("Código formateado", r.codigoFormateado, Color(0xFF90CAF9))
-                }
-
-                // salida del programa
+                // Salida del programa
                 if (r.output.isNotEmpty()) {
-                    SectionBox("Output", r.output.joinToString("\n"), green)
+                    SectionBox(
+                        "Output",
+                        r.output.joinToString("\n"),
+                        green
+                    )
                 }
             }
         }
     }
 }
 
-// Chip de estado coloreado (OK / FAIL)
+
+// Indicador de estado OK / FAIL
 @Composable
-private fun StatusChip(label: String, ok: Boolean, okColor: Color, failColor: Color) {
-    val color = if (ok) okColor else failColor
+private fun StatusChip(
+    label: String,
+    ok: Boolean?,
+    okColor: Color,
+    failColor: Color
+) {
+    val color = when (ok) {
+        true -> okColor
+        false -> failColor
+        null -> Color.LightGray
+    }
+
+    val status = when (ok) {
+        true -> "OK"
+        false -> "FAIL"
+        null -> "N/A"
+    }
+
     Box(
         modifier = Modifier
-            .background(color.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .background(
+                color.copy(alpha = 0.2f),
+                RoundedCornerShape(4.dp)
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
-        Text("$label: ${if (ok) "OK" else "FAIL"}", color = color, fontSize = 12.sp)
+        Text(
+            "$label: $status",
+            color = color,
+            fontSize = 12.sp
+        )
     }
 }
 
-// Caja con título y contenido scrolleable
+
+// Panel de información
 @Composable
-private fun SectionBox(title: String, content: String, color: Color) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, color = color, fontSize = 13.sp)
+private fun SectionBox(
+    title: String,
+    content: String,
+    color: Color
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            title,
+            color = color,
+            fontSize = 13.sp
+        )
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(color.copy(alpha = 0.07f), RoundedCornerShape(4.dp))
+                .background(
+                    color.copy(alpha = 0.07f),
+                    RoundedCornerShape(4.dp)
+                )
                 .padding(10.dp)
-                .heightIn(max = 200.dp)
+                .heightIn(max = 180.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text(content, color = Color(0xFFEEEEEE), fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+            Text(
+                content,
+                color = Color(0xFFEEEEEE),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp
+            )
         }
     }
 }

@@ -1,4 +1,3 @@
-// TODO: si renombraste el paquete, cambia "milang" por el nombre de tu lenguaje
 package milang
 
 import androidx.compose.ui.unit.dp
@@ -8,11 +7,14 @@ import androidx.compose.ui.window.rememberWindowState
 import milang.ui.MainWindow
 
 fun main() = application {
+
     Window(
         onCloseRequest = ::exitApplication,
-        // TODO: cambia el título de la ventana por el nombre de tu lenguaje
-        title = "Mi Lenguaje",
-        state = rememberWindowState(width = 800.dp, height = 600.dp)
+        title = "Objectilang",
+        state = rememberWindowState(
+            width = 950.dp,
+            height = 700.dp
+        )
     ) {
         MainWindow()
     }

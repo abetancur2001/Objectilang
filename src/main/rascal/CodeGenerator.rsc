@@ -426,13 +426,45 @@ str generarRetorno(AST::Instruction instruccion, set[str] genericos, set[str] ob
     return generarInstruccion(instruccion, genericos, objetos, nivel);
 }
 
-str generarFor(str clave, str valor, AST::Expression coleccion, AST::Instruction cuerpo, set[str] genericos, set[str] objetos, int nivel) {
-    str prefijo = espacios(nivel);
+str generarFor(
+    str clave,
+    str valor,
+    AST::Expression coleccion,
+    AST::Instruction cuerpo,
+    set[str] genericos,
+    set[str] objetos,
+    int nivel
+) {
+    str prefijoFor = espacios(nivel);
+    str prefijoIf = espacios(nivel + 1);
+    str prefijoCuerpo = espacios(nivel + 2);
 
-    return prefijo + "for ((" + clave + ", " + valor + ") in "
-        + generarExpresion(coleccion, genericos, objetos) + ") {\n"
-        + generarInstruccion(cuerpo, genericos, objetos, nivel + 1) + "\n"
-        + prefijo + "}";
+    // Objectilang representa los pares como texto: "clave:valor,clave:valor".
+    // Este recorrido reproduce la semántica del intérprete de la entrega 3:
+    // separa por comas, luego por dos puntos, y omite entradas incompletas.
+    // Los nombres internos comienzan por "__", algo que la gramática Word
+    // no permite, para evitar colisiones con identificadores del usuario.
+    return prefijoFor
+        + "for (__ol_pair in ("
+        + generarExpresion(coleccion, genericos, objetos)
+        + ").toString().split(\",\")) {\n"
+
+        + prefijoIf
+        + "val __ol_parts = __ol_pair.split(\":\")\n"
+
+        + prefijoIf
+        + "if (__ol_parts.size \>= 2) {\n"
+
+        + prefijoCuerpo
+        + "val " + clave + " = __ol_parts[0].trim()\n"
+
+        + prefijoCuerpo
+        + "val " + valor + " = __ol_parts[1].trim()\n"
+
+        + generarInstruccion(cuerpo, genericos, objetos, nivel + 2)
+        + "\n"
+        + prefijoIf + "}\n"
+        + prefijoFor + "}";
 }
 
 str generarExpresion(AST::Expression expresion, set[str] genericos, set[str] objetos) {
